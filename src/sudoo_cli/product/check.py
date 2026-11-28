@@ -803,7 +803,7 @@ class _Checker:
             if not is_git or branch == here:
                 trees.append(VersionTree(version, branch, self.root, "checkout"))
                 continue
-            folder = Path(self.stack.enter_context(tempfile.TemporaryDirectory(prefix="sudoo-product-")))
+            folder = Path(self.stack.enter_context(tempfile.TemporaryDirectory(prefix="sudoo-product-"))).resolve()
             exported = _export(self.root, branch, folder)
             if exported is None:
                 self.report.add(
