@@ -86,8 +86,8 @@ def _job_options(p: argparse.ArgumentParser) -> None:
     g.add_argument("--wait-timeout", type=float, metavar="SECONDS", help="give up waiting after this long (exit 1)")
 
 
-# A command handler: a function that takes the run `Context` and returns nothing.
-Handler = Callable[[Context], None]
+# A command handler: a function that takes the run `Context` and returns nothing, or an exit code of its own.
+Handler = Callable[[Context], int | None]
 
 
 class Builder:
@@ -410,6 +410,36 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("project", help="the project's id")
     p.add_argument("--branch", help="only this branch")
 
+    g = b.group("product", "Sudoo.sh Products: check a Product repository before adding it in the panel")
+    p = b.cmd(
+        g,
+        "check",
+        "check that a repository is a valid Product: manifest, images, modules, depends, licences, Python, XML, "
+        "translations (offline; exit 0 ready, 1 errors, 2 warnings with --strict)",
+        commands.product_check,
+    )
+    p.add_argument("path", nargs="?", default=".", metavar="PATH", help="the Product's repository (default: here)")
+    p.add_argument(
+        "--version",
+        "--odoo-version",
+        dest="odoo_version",
+        metavar="VERSION",
+        help="only this Odoo version, such as 20.0 (its branch is read from git when not checked out)",
+    )
+    p.add_argument("--strict", action="store_true", help="warnings fail too (exit 2)")
+    p.add_argument(
+        "--install",
+        action="store_true",
+        help="also install the modules in the official odoo:<version> Docker image with a throwaway database",
+    )
+    p.add_argument(
+        "--install-timeout",
+        type=float,
+        default=1200.0,
+        metavar="SECONDS",
+        help="how long each install may take (default 1200)",
+    )
+
     p = b.cmd(top, "completion", "print a shell completion script", lambda ctx: completion.run(ctx, b.root))
     p.add_argument("shell", choices=("bash", "zsh", "fish"))
     return b.root
@@ -442,9 +472,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     ctx = Context(args)
     try:
-        handler: Callable[[Context], None] = args.handler
-        handler(ctx)
-        return OK
+        handler: Handler = args.handler
+        code = handler(ctx)
+        return code if isinstance(code, int) else OK
     except CliError as error:
         if ctx.json:
             emit_json(error.as_json())

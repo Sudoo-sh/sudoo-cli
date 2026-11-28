@@ -53,6 +53,23 @@ sudoo instances show sales-main --json | jq -r .data.url
 `--json` prints machine-readable output; exit codes are documented (11 when a followed job fails, 8 when still
 rate-limited, ...).
 
+### Check a Product repository
+
+`sudoo product check` tells whether a repository is a valid Sudoo.sh Product (a set of Odoo modules your panel adds
+to your projects' branches), offline and without logging in: the manifest `sudoo-product.yaml` against the panel's
+schema, the logo, banner and screenshots, every module of every version branch (`__manifest__.py`, its version, its
+depends), no Odoo Enterprise code, Python and XML syntax, and the English and Arabic texts. Each problem comes with a
+fix; the exit code is 0 (ready), 1 (errors) or 2 (warnings, with `--strict`).
+
+```bash
+sudoo product check                          # on main: every version branch, read from git
+sudoo product check --version 20.0 --install # one version, and install it in the official odoo:20.0 image (Docker)
+sudoo product check --json
+```
+
+It also runs as a pre-commit hook (`id: sudoo-product-check`). Details:
+[docs/CLI.md, Products](docs/CLI.md#products).
+
 ### GitHub Actions deploy step
 
 ```yaml
@@ -87,8 +104,10 @@ Every command, option, exit code and more CI examples: [docs/CLI.md](docs/CLI.md
 | `src/sudoo_cli/output.py` | Tables and key/value lists for people, `--json` for scripts. |
 | `src/sudoo_cli/completion.py` | Shell completion scripts, made from the command line's own definition. |
 | `src/sudoo_cli/errors.py` | The errors a command reports and the exit code of each. |
+| `src/sudoo_cli/product/` | `sudoo product check`: the checks (`check.py`), the Docker install test (`install.py`), the manifest's schema (a copy of the panel's) and its validator, a small YAML reader, image sizes, and the lists of standard Odoo apps per version (`odoo_apps/`). |
+| `scripts/odoo_apps.sh` | Refreshes the lists of standard Odoo apps from the official `odoo:<version>` images. |
 | `scripts/build_zipapp.py` | Builds `dist/sudoo.pyz`, the whole command in one file. |
-| `tests/` | Tests against an in-process mock panel (`tests/mock_panel.py`); never a real panel. |
+| `tests/` | Tests against an in-process mock panel (`tests/mock_panel.py`); never a real panel. The Product checks run on fixture repositories (`tests/product_fixtures.py`) and a fake docker. |
 | `docs/CLI.md` | The reference: every command, option and exit code. |
 
 ## Development

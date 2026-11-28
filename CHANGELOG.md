@@ -5,6 +5,23 @@ and the project uses [semantic versioning](https://semver.org). Its version foll
 
 ## [Unreleased]
 
+### Added
+
+- `sudoo product check [PATH] [--version 20.0] [--strict] [--install] [--json]`: checks that a repository is a
+  valid Sudoo.sh Product before it is added in the panel, offline: `sudoo-product.yaml` against the panel's JSON
+  Schema (a copy is shipped), the logo, banner and screenshots (format, size in pixels, file size, safe SVG), every
+  module of every version branch (present, a readable `__manifest__.py` whose version starts with the Odoo version,
+  installable, its data files there), depends resolvable (the Product's modules, `depends.odoo`, or the standard
+  Odoo Community apps of 17.0 to 20.0, shipped as lists), no Odoo Enterprise code (licence OEEL-1, author Odoo S.A.,
+  Enterprise module names), Python that compiles and well-formed XML, and English and Arabic texts (warnings). Each
+  problem comes with a fix; exit code 0 ready, 1 errors, 2 warnings with `--strict`. On main, each version's branch
+  is read from git without touching the working folder. `--install` installs the modules in the official
+  `odoo:<version>` Docker image with a throwaway PostgreSQL on an internal network, and removes everything
+  afterwards; it is skipped with a note when Docker is missing. Still no dependency: the YAML and the schema are
+  read with the standard library.
+- `.pre-commit-hooks.yaml`: the `sudoo-product-check` hook, for Product repositories.
+- `scripts/odoo_apps.sh`: refreshes the lists of standard Odoo apps from the official images.
+
 ### Fixed
 
 - Two `sudoo` commands that change the profiles at the same moment (two terminals, two CI jobs on one runner) no

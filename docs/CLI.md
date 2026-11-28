@@ -1,7 +1,7 @@
 # The sudoo command
 
 **Audience:** developers and administrators who drive a Sudoo.sh panel from a terminal, a script or a CI pipeline.
-**Covers:** installing `sudoo`, logging in, profiles, every command, output for scripts, exit codes, CI examples,
+**Covers:** installing `sudoo`, logging in, profiles, every command (also checking a Product repository), output for scripts, exit codes, CI examples,
 and what the command cannot do.
 
 `sudoo` talks to your panel's API (`/api/v1`) with an API token, and signs every request the way the panel requires.
@@ -246,6 +246,70 @@ A grant never gives more than the account's role allows. `grants set` and `grant
 and send it back whole with the one change (`PUT /projects/<id>/access`); the panel answers 409 when the change
 would leave you without `projects.access` in the project.
 
+
+### Products
+
+`sudoo product check` tells whether a repository is a valid Sudoo.sh **Product** (a set of Odoo modules a company
+adds to its projects' branches), before it is added in the panel. It works offline on a local checkout: no panel
+and no login are needed. The Sudoo.sh Product template (`sudoo-product-template`) is a ready example to start from.
+
+| Command | Does |
+| :--- | :--- |
+| `sudoo product check [PATH]` | Check the repository at PATH (default: here). On a version branch (19.0, ...) that version is checked; on another branch (main), every version of the manifest, each read from its branch in git |
+| `sudoo product check --version 20.0` | Only Odoo 20.0 (its branch is read from git when it is not checked out; `--odoo-version` works too) |
+| `sudoo product check --strict` | Warnings fail too (exit 2) |
+| `sudoo product check --install [--install-timeout SECONDS]` | Also install the modules of each version in the official `odoo:<version>` Docker image with a throwaway PostgreSQL |
+| `sudoo product check --json` | The report as JSON |
+
+The manifest, `sudoo-product.yaml` at the top of every version branch, follows the panel's JSON Schema
+(`https://sudoo.sh/schemas/sudoo-product/1.json`). `sudoo` ships a copy of it
+(`src/sudoo_cli/product/sudoo-product.schema.json`, identical to the panel's `docs/schemas/sudoo-product.schema.json`)
+and reads the YAML itself, so the command still needs nothing but Python. The YAML a manifest uses is supported:
+mappings, lists, quoted and plain values, `[a, b]` and `{en: ...}` on one line, `|` and `>` texts, comments. Anchors,
+aliases and tags are refused with the line number.
+
+| Check | An error (exit 1) when | A warning when |
+| :--- | :--- | :--- |
+| `manifest` | the file is missing or not YAML, breaks the schema, a branch's manifest maps its version to another branch, the changelog or a Starter Data file is missing or outside the repository, a Starter Data file is not in the panel's template format, `depends.products` names the Product itself | |
+| `images` | the logo (PNG at least 128x128, or SVG), the banner (PNG, JPEG or WebP, at least 1600x400) or a screenshot is missing, of another kind, too small, damaged or larger than 5 MB; an SVG with scripts, event handlers, outside links or entities | no logo, banner or screenshots; a logo that is not square; a screenshot under 1280x720 |
+| `modules` | the branch of a version is missing; a module is not in it (under `path`); its `__manifest__.py` cannot be read as one dict of plain values, has no name, has a version that does not start with the Odoo version (`20.0.`), is not installable, or lists a data file that does not exist | a version not of the form `20.0.x.y.z`; no `license` or `depends` |
+| `depends` | a module depends on something that is neither one of the Product's modules, nor in `depends.odoo`, nor a standard Odoo Community app of that version; or on a module that is in the branch but not in `modules` | it is taken to come from a Product of `depends.products`; no list of standard apps for that version |
+| `enterprise` | a module's licence is OEEL-1, its author is Odoo S.A., or it has the name of an Odoo Enterprise module; the Product's licence is OEEL-1 | |
+| `python` | a Python file does not compile (the line is given) | |
+| `xml` | an XML file is not well-formed (line and column given), or declares entities | |
+| `translations` | | `name`, `summary` or `description` has no Arabic; a module has no `i18n/ar.po` |
+| `install` | Odoo could not install the modules, or logged an ERROR (the end of the log is shown) | Odoo logged a WARNING about the Product's modules |
+
+Each problem comes with the file and a fix. The exit code is 0 when the Product is ready (warnings allowed), 1 when
+there are errors, and 2 with `--strict` when there are only warnings.
+
+**The standard Odoo apps.** A module's `depends` on a standard Odoo Community app (`base`, `sale`, `stock`, ...) needs
+no declaration. The lists are in `src/sudoo_cli/product/odoo_apps/<version>.txt` (17.0 to 20.0), read from the
+official `odoo:<version>` Docker images; `scripts/odoo_apps.sh` refreshes them. For a version without a list, depends
+are not checked (a warning). Enterprise apps are not in the lists: name them in `depends.odoo`.
+
+**The install test** (`--install`) needs Docker. It creates an internal Docker network (no internet, no published
+port), a `postgres:16` container and an `odoo:<version>` container with the Product's module folders mounted
+read-only, runs `odoo -i <modules> --stop-after-init`, and removes the containers and the network afterwards, also on
+failure or timeout. Missing images are pulled first. It is skipped, with a note, when Docker is missing or not
+running, when the checks found errors, or when the Product needs Enterprise apps or other Products (the Community
+image does not have them).
+
+```bash
+sudoo product check                              # on main: every version
+sudoo product check --version 19.0 --install     # one version, with the install test
+sudoo product check --json | jq '.findings[] | select(.level == "error") | .message'
+```
+
+As a pre-commit hook, in the Product's `.pre-commit-config.yaml`:
+
+```yaml
+- repo: https://github.com/Sudoo-sh/sudoo-cli
+  rev: v3.1.0
+  hooks:
+    - id: sudoo-product-check
+```
+
 ---
 
 ## 5. Jobs
@@ -299,8 +363,8 @@ sudoo instances list --json | jq -r '.[] | select(.status == "paused") | .name'
 | Code | Meaning |
 | :--- | :--- |
 | 0 | Done |
-| 1 | Another error (also `--wait-timeout` reached) |
-| 2 | A wrong command line, or a confirmation refused or missing (`--yes` not given outside a terminal) |
+| 1 | Another error (also `--wait-timeout` reached, and `product check` finding errors) |
+| 2 | A wrong command line, or a confirmation refused or missing (`--yes` not given outside a terminal); `product check --strict` with warnings only |
 | 3 | Not logged in, or the panel refused the token or the signature (401) |
 | 4 | The token's scope or role does not allow it (403); also `sudoo shell` |
 | 5 | Not found (404): no such instance, project, job, backup or domain |

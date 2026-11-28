@@ -1,4 +1,4 @@
-"""The commands. Each takes the Context and returns nothing (errors are raised as CliError)."""
+"""The commands. Each takes the Context and returns nothing (errors are raised as CliError), or an exit code."""
 
 from __future__ import annotations
 
@@ -1553,3 +1553,39 @@ def teams_grants_remove(ctx: Context) -> None:
         ctx: The run context.
     """
     _change_grant(ctx, None)
+
+
+# -- products ---------------------------------------------------------------------------------------------------------
+
+
+def product_check(ctx: Context) -> int:
+    """`sudoo product check`: whether a repository is a valid Sudoo.sh Product, ready to be added in the panel.
+
+    Works offline on a local folder; no panel or login is needed. With --install, the modules are also installed in
+    the official odoo:<version> Docker image with a throwaway database.
+
+    Args:
+        ctx: The run context.
+
+    Returns:
+        The exit code: 0 ready, 1 errors, 2 only warnings and --strict was given.
+
+    Side effects:
+        Prints the report (text, or JSON with --json) to stdout and progress to stderr. With --install, starts and
+        removes Docker containers.
+    """
+    from .product import check
+
+    args = ctx.args
+    report = check.check_product(
+        Path(args.path),
+        version=args.odoo_version,
+        run_install=args.install,
+        install_timeout=args.install_timeout,
+        progress=None if ctx.quiet or ctx.json else info,
+    )
+    if ctx.json:
+        emit_json(report.as_json(args.strict))
+    else:
+        sys.stdout.write(check.render(report, args.strict))
+    return report.exit_code(args.strict)
