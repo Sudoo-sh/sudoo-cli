@@ -1,0 +1,12 @@
+# Hooks other repositories can use. A Sudoo.sh Product repository adds, in its .pre-commit-config.yaml:
+#   - repo: https://github.com/Sudoo-sh/sudoo-cli
+#     rev: v3.1.0
+#     hooks:
+#       - id: sudoo-product-check
+- id: sudoo-product-check
+  name: sudoo product check
+  description: Check that the repository is a valid Sudoo.sh Product (manifest, images, modules, depends, licences, Python, XML, translations).
+  entry: sudoo product check
+  language: python
+  pass_filenames: false
+  always_run: true
