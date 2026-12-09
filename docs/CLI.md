@@ -166,8 +166,8 @@ A branch name may contain `/` (`feature/login`): type it as it is.
 | `sudoo instances restart NAME` | Restart Odoo |
 | `sudoo instances stop NAME [--confirm-production]` | Switch it off; it stays off until started |
 | `sudoo instances delete NAME [--yes] [--confirm-production] [--without-backup]` | Delete it after a backup. Asks you to type the name, unless `--yes` |
-| `sudoo instances set NAME [--stage S] [--delete-after-days N] [--auto-update/--no-auto-update] [--auto-upgrade/...] [--auto-pause/...] [--confirm-production]` | Change its settings or stage |
-| `sudoo instances logs NAME [-n LINES] [--follow] [--interval S]` | The end of Odoo's log; `--follow` keeps printing new lines (Ctrl+C ends it) |
+| `sudoo instances set NAME [--stage S] [--delete-after-days N] [--auto-update/--no-auto-update] [--auto-upgrade/--no-auto-upgrade] [--auto-pause/--no-auto-pause] [--confirm-production]` | Change its settings or stage |
+| `sudoo instances logs NAME [-n LINES] [--follow] [--interval S]` | The end of Odoo's log (`-n`/`--lines`: 1 to 5000, default 300); `--follow` keeps printing new lines (Ctrl+C ends it) |
 | `sudoo instances open NAME [--print]` | Print its address and open it in your browser (`--print`: only print) |
 
 ### Deploying
@@ -192,7 +192,7 @@ back by itself when the update fails; `sudoo` then ends with exit code 11 and th
 | `sudoo backups create NAME` | Back an instance up now |
 | `sudoo backups restore NAME [--file FILE] [--yes] [--confirm-production]` | Restore a backup (the latest without `--file`); a `before-restore` backup is taken first |
 | `sudoo backups restore NAME --offsite COPY_ID [--public-key PEM]` | Download an off-site copy, check it (fails closed) and restore it |
-| `sudoo backups download FILE [-o PATH] [--force]` | Save a backup's zip; written to a temporary file and renamed only when complete |
+| `sudoo backups download FILE [-o PATH] [--force]` | Save a backup's zip (`-o`/`--output`: a file or a folder, default the file's own name in the current folder); written to a temporary file and renamed only when complete |
 | `sudoo backups verify COPY_ID [--public-key PEM]` | Download and check an off-site copy, with a key kept off the server if you give one |
 | `sudoo backups offsite` | The off-site settings: location, stages, kinds, key fingerprint, last scan |
 
@@ -369,7 +369,7 @@ sudoo instances list --json | jq -r '.[] | select(.status == "paused") | .name'
 | 4 | The token's scope or role does not allow it (403); also `sudoo shell` |
 | 5 | Not found (404): no such instance, project, job, backup or domain |
 | 6 | Conflict (409): for example the instance is still being created |
-| 7 | The panel refused a value (400, 415) |
+| 7 | The panel refused a value (400, 415, 422) |
 | 8 | Still too many requests (429) after waiting |
 | 9 | The panel failed (5xx) |
 | 10 | The panel could not be reached: name, connection, TLS certificate or timeout |
@@ -395,7 +395,7 @@ jobs:
           SUDOO_TOKEN: ${{ secrets.SUDOO_TOKEN }}
           SUDOO_SECRET: ${{ secrets.SUDOO_SECRET }}
         run: |
-          pipx install sudoo-cli==3.0.0
+          pipx install sudoo-cli==3.0.1
           sudoo deploy --project sales --branch main
 ```
 
@@ -408,7 +408,7 @@ jobs:
           SUDOO_TOKEN: ${{ secrets.SUDOO_TOKEN }}
           SUDOO_SECRET: ${{ secrets.SUDOO_SECRET }}
         run: |
-          pipx install sudoo-cli==3.0.0
+          pipx install sudoo-cli==3.0.1
           name="pr-${{ github.event.number }}"
           if sudoo instances show "$name" --quiet >/dev/null 2>&1; then
             sudoo deploy "$name"

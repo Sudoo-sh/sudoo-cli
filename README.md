@@ -79,7 +79,7 @@ It also runs as a pre-commit hook (`id: sudoo-product-check`). Details:
     SUDOO_TOKEN: ${{ secrets.SUDOO_TOKEN }}
     SUDOO_SECRET: ${{ secrets.SUDOO_SECRET }}
   run: |
-    pipx install sudoo-cli==3.0.0
+    pipx install sudoo-cli==3.0.1
     sudoo deploy --project sales --branch "${GITHUB_REF_NAME}"
 ```
 
