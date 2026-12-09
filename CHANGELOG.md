@@ -5,6 +5,14 @@ and the project uses [semantic versioning](https://semver.org). Its version foll
 
 ## [Unreleased]
 
+### Documentation
+
+- `docs/CLI.md`: exit code 7 also covers a 422 answer; the abbreviated `--auto-upgrade/...` and `--auto-pause/...`
+  are written out; the range and default of `instances logs -n` and the meaning of `backups download -o` are given.
+- README and `docs/CLI.md`: the pinned CI install example uses 3.0.1, the current version.
+- `tests/test_docs.py` fails when the reference misses a command, an option (long or short), an exit code or a
+  `SUDOO_` environment variable of the code.
+
 ### Added
 
 - `sudoo product check [PATH] [--version 20.0] [--strict] [--install] [--json]`: checks that a repository is a
