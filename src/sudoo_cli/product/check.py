@@ -330,7 +330,7 @@ def _export(root: Path, branch: str, into: Path) -> Path | None:
     Args:
         root: A folder inside the repository (the Product's top).
         branch: The branch; the local one is used, else `origin/<branch>`.
-        into: An empty folder to write the files to.
+        into: An empty folder that only its owner can open; the files go to a folder in it.
 
     Returns:
         The folder that matches `root` inside the copy, or None when the branch does not exist.
@@ -341,10 +341,14 @@ def _export(root: Path, branch: str, into: Path) -> Path | None:
             archive = _git(root, "archive", "--format=tar", ref, binary=True)
             if archive.returncode != 0:
                 return None
+            # the install test's container runs as another user and mounts folders below `files`, which it can read;
+            # `into` itself stays closed to the other users of this computer
+            files = into / "files"
+            files.mkdir()
             with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as tar:
-                tar.extractall(into, filter="data")
-            into.chmod(0o755)  # the install test's container runs as another user
-            return into / prefix if prefix else into
+                tar.extractall(files, filter="data")
+            files.chmod(0o755)
+            return files / prefix if prefix else files
     return None
 
 

@@ -5,8 +5,15 @@ and the project uses [semantic versioning](https://semver.org). Its version foll
 
 ## [Unreleased]
 
+### Fixed
+
+- `sudoo product check` keeps the copy it makes of a version's branch readable by the person who runs it only; the
+  install test still reads it.
+
 ### Documentation
 
+- `docs/CLI.md`: the pull request example passes the branch name and the other values of the event as environment
+  variables.
 - `docs/CLI.md`: exit code 7 also covers a 422 answer; the abbreviated `--auto-upgrade/...` and `--auto-pause/...`
   are written out; the range and default of `instances logs -n` and the meaning of `backups download -o` are given.
 - README and `docs/CLI.md`: the pinned CI install example uses 3.0.1, the current version.
