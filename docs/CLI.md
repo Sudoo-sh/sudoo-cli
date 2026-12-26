@@ -407,17 +407,23 @@ jobs:
           SUDOO_URL: ${{ vars.SUDOO_URL }}
           SUDOO_TOKEN: ${{ secrets.SUDOO_TOKEN }}
           SUDOO_SECRET: ${{ secrets.SUDOO_SECRET }}
+          REPOSITORY: ${{ github.repository }}
+          BRANCH: ${{ github.head_ref }}
+          NUMBER: ${{ github.event.number }}
         run: |
           pipx install sudoo-cli==3.0.1
-          name="pr-${{ github.event.number }}"
+          name="pr-$NUMBER"
           if sudoo instances show "$name" --quiet >/dev/null 2>&1; then
             sudoo deploy "$name"
           else
-            sudoo instances create --repo "https://github.com/${{ github.repository }}" \
-              --branch "${{ github.head_ref }}" --odoo-version 19.0 --name "$name" --delete-after-days 7
+            sudoo instances create --repo "https://github.com/$REPOSITORY" \
+              --branch="$BRANCH" --odoo-version 19.0 --name "$name" --delete-after-days 7
           fi
           echo "url=$(sudoo instances show "$name" --json | jq -r .data.url)" >> "$GITHUB_OUTPUT"
 ```
+
+Values of the event reach the commands as environment variables (`"$BRANCH"`), so a branch name is always one plain
+value, whatever characters it has.
 
 **GitLab CI** or any shell: the same commands, with the three variables set as masked CI variables. On a server
 without pip, use the zipapp: `python3 sudoo.pyz deploy sales-staging`.

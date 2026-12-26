@@ -75,3 +75,11 @@ def test_every_environment_variable_is_documented() -> None:
         names |= set(re.findall(r"SUDOO_[A-Z_]+", source.read_text(encoding="utf-8")))
     for name in names:
         assert name in doc, f"docs/CLI.md does not name {name}"
+
+
+def test_the_commands_of_a_workflow_take_values_from_the_environment() -> None:
+    """Test: no `run:` in the examples has a `${{ }}` in it; the values are given in `env:`."""
+    for name in ("docs/CLI.md", "README.md"):
+        for example in re.findall(r"```yaml\n(.*?)```", (ROOT / name).read_text(encoding="utf-8"), re.S):
+            for run in re.finditer(r"^( *)(?:- )?run:(.*(?:\n\1 +.*|\n *$)*)", example, re.M):
+                assert "${{" not in run[2], f"{name}: {run[2]}"

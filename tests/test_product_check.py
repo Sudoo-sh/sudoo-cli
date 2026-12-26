@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import stat
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
@@ -115,6 +117,17 @@ def test_a_git_repository_on_main_checks_every_version_branch(tmp_path: Path) ->
     ]
     assert git(root, "status", "--porcelain") == ""
     assert not (root / "acme_notes").exists()
+
+
+def test_a_copied_branch_is_for_its_owner_only(tmp_path: Path) -> None:
+    """Test: the temporary folder stays closed to other users; the copy in it can be mounted into a container."""
+    root = git_repo(tmp_path / "repo")
+    into = Path(tempfile.mkdtemp(dir=tmp_path))
+    copied = check._export(root, "20.0", into)
+    assert copied is not None and (copied / "acme_notes" / "__manifest__.py").is_file()
+    assert into in copied.parents
+    assert stat.S_IMODE(into.stat().st_mode) == 0o700
+    assert stat.S_IMODE(copied.stat().st_mode) == 0o755
 
 
 def test_on_a_version_branch_only_that_version_is_checked(tmp_path: Path) -> None:
